@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import clsx from "clsx";
+import { formatBDT } from "@/lib/format";
 import SizeGuideModal from "./SizeGuideModal";
 
 const SIZE_CLASS =
   "min-h-11 min-w-11 rounded-lg border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 const uniqueBy = (items) => [...new Map(items.map((item) => [item.id, item])).values()];
+
+const payable = (variant) => variant.salePrice ?? variant.price;
 
 export default function VariantSelector({ variants, selected, onSelect }) {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -33,6 +36,12 @@ export default function VariantSelector({ variants, selected, onSelect }) {
       (variant) =>
         variant.size?.id === sizeId && (!selected?.color || variant.color?.id === selected.color.id)
     );
+
+  // When sizes cost different amounts, each size button shows its own price.
+  const sizePrices = new Map(
+    sizes.map((size) => [size.id, sizeVariant(size.id)]).filter(([, match]) => match)
+  );
+  const showSizePrices = new Set([...sizePrices.values()].map(payable)).size > 1;
 
   return (
     <div className="space-y-4">
@@ -105,6 +114,11 @@ export default function VariantSelector({ variants, selected, onSelect }) {
                   )}
                 >
                   {size.label}
+                  {showSizePrices && sizePrices.has(size.id) && (
+                    <span className="block text-xs font-normal text-text/70">
+                      {formatBDT(payable(sizePrices.get(size.id)))}
+                    </span>
+                  )}
                 </button>
               );
             })}

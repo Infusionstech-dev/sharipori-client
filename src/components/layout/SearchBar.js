@@ -201,6 +201,7 @@ export default function SearchBar({ autoFocus = false, onNavigate, onEscape }) {
                 )}
                 <span className="min-w-0 flex-1 truncate">{product.nameEn}</span>
                 <span className="shrink-0 font-medium text-primary">
+                  {product.priceVaries && "From "}
                   {formatBDT(product.salePrice ?? product.price)}
                 </span>
               </div>

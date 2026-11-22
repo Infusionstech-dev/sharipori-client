@@ -11,7 +11,7 @@ const MAX_COLORS = 5;
 
 export default function ProductCard({ product, highlight }) {
   const { nameEn, nameBn, slug, image, hoverImage, fabric, price, salePrice } = product;
-  const { discountPercent, inStock, colors, isNew } = product;
+  const { discountPercent, inStock, colors, isNew, priceVaries } = product;
 
   return (
     <article className="group relative flex h-full flex-col rounded-lg bg-white p-2 ring-1 ring-soft transition-shadow hover:shadow-md">
@@ -61,7 +61,7 @@ export default function ProductCard({ product, highlight }) {
           </p>
         )}
         <div className="mt-1 flex-1">
-          <PriceTag price={price} salePrice={salePrice} showBadge={false} />
+          <PriceTag price={price} salePrice={salePrice} showBadge={false} from={priceVaries} />
         </div>
         {colors.length > 0 && (
           <ul aria-label="Colours" className="mt-1 flex items-center gap-1">
