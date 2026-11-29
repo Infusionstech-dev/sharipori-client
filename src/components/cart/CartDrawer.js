@@ -4,8 +4,10 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import Drawer from "@/components/ui/Drawer";
+import TrackEvent from "@/components/analytics/TrackEvent";
 import useCart from "@/hooks/useCart";
 import { serverMessage } from "@/lib/authForms";
+import { ecommerce, itemFromLine } from "@/lib/analytics";
 import { formatBDT } from "@/lib/format";
 import { setCartDrawerOpen } from "@/store/slices/uiSlice";
 import CartLine from "./CartLine";
@@ -29,6 +31,13 @@ export default function CartDrawer() {
     <Drawer open={open} onClose={close} title={`Your cart (${count})`}>
       {items.length ? (
         <div className="flex h-full flex-col">
+          {/* Mounted again each time the drawer opens, so each opening is one view. */}
+          {open && (
+            <TrackEvent
+              event="view_cart"
+              params={ecommerce(items.map((line) => itemFromLine(line)))}
+            />
+          )}
           <ul className="flex-1 divide-y divide-soft">
             {items.map((line) => (
               <CartLine key={line.key} line={line} compact onQuantity={changeQuantity} />

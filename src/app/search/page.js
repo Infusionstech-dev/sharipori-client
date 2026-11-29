@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import TrackEvent from "@/components/analytics/TrackEvent";
 import ListingHeader from "@/components/listing/ListingHeader";
 import ListingView from "@/components/listing/ListingView";
 import NoResults from "@/components/listing/NoResults";
@@ -34,6 +35,7 @@ export default async function SearchPage({ searchParams }) {
 
   return (
     <Container className="py-6">
+      <TrackEvent event="search" onceKey={q} params={{ search_term: q }} />
       <ListingHeader
         crumbs={[{ label: "Home", href: "/" }, { label: "Search" }]}
         title={`Results for “${q}”`}

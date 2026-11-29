@@ -22,6 +22,7 @@ export default function PackageCard({ product, label }) {
         )}
         <WishlistButton
           productId={product.id}
+          product={product}
           name={nameEn}
           className="absolute right-3 top-3"
         />

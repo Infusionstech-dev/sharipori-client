@@ -5,10 +5,12 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@/components/ui/Button";
+import TrackEvent from "@/components/analytics/TrackEvent";
 import EmptyState from "@/components/ui/EmptyState";
 import Skeleton from "@/components/ui/Skeleton";
 import useCart, { BLOCKING_STATUSES } from "@/hooks/useCart";
 import { serverMessage } from "@/lib/authForms";
+import { ecommerce, itemFromLine } from "@/lib/analytics";
 import { formatBDT } from "@/lib/format";
 import { useValidateCartQuery } from "@/store/api/cartApi";
 import { syncFromServer } from "@/store/slices/cartSlice";
@@ -134,6 +136,12 @@ export default function CartView() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <TrackEvent
+        event="view_cart"
+        params={ecommerce(
+          items.filter((line) => line.lineTotal > 0).map((line) => itemFromLine(line))
+        )}
+      />
       <ul className="divide-y divide-soft rounded-lg bg-white px-4 ring-1 ring-soft">
         {items.map((line) => (
           <CartLine

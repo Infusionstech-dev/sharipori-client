@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import RemoteImage from "@/components/ui/RemoteImage";
+import { ecommerce, itemFromLine, track, withOrderDiscount } from "@/lib/analytics";
 import { formatBDT } from "@/lib/format";
 import { firstTimeFor, loadLastOrder } from "@/lib/lastOrder";
 import { useTrackOrderQuery } from "@/store/api/checkoutApi";
@@ -36,6 +37,22 @@ export default function OrderSuccess({ orderNo }) {
   }, [orderNo]);
 
   const tracking = useTrackOrderQuery({ orderNo, phone: order?.phone }, { skip: !order?.phone });
+
+  // GA4 gets one purchase per order, even after a reload.
+  useEffect(() => {
+    if (order && firstTimeFor(orderNo, "ga4")) {
+      const items = order.lines.map((line) => itemFromLine(line));
+      track(
+        "purchase",
+        ecommerce(withOrderDiscount(items, order.discount), {
+          transaction_id: orderNo,
+          shipping: order.deliveryCharge ?? 0,
+          tax: 0,
+          ...(order.couponCode && { coupon: order.couponCode }),
+        })
+      );
+    }
+  }, [order, orderNo]);
 
   // A Facebook pixel loaded on the site gets one Purchase per order, even after a reload.
   useEffect(() => {

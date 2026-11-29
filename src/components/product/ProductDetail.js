@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import TrackEvent from "@/components/analytics/TrackEvent";
+import { ecommerce, itemFromProduct } from "@/lib/analytics";
 import Gallery from "./Gallery";
 import BuyBox from "./BuyBox";
 import ProductInfo from "./ProductInfo";
@@ -33,6 +35,12 @@ export default function ProductDetail({
 
   return (
     <div className="grid gap-6 pb-20 md:grid-cols-2 md:gap-10 md:pb-0">
+      {/* Once per product: choosing another size or colour is not another view. */}
+      <TrackEvent
+        event="view_item"
+        onceKey={product.id}
+        params={ecommerce([itemFromProduct(product, variant)])}
+      />
       <Gallery images={product.images} colorId={variant?.color?.id ?? null} name={product.nameEn} />
       <div className="min-w-0 space-y-5">
         <ProductInfo product={product} variant={variant} />

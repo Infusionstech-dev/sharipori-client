@@ -1,3 +1,4 @@
+import TrackList from "@/components/analytics/TrackList";
 import PackageCard from "@/components/product/PackageCard";
 import Container from "@/components/ui/Container";
 import SectionHeading from "./SectionHeading";
@@ -13,11 +14,16 @@ export default function PackagesSection({ packages }) {
     <section className="py-8">
       <Container>
         <SectionHeading title="Packages" viewAllHref="/packages" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          {available.map(({ label, product }) => (
-            <PackageCard key={product.id} product={product} label={label} />
-          ))}
-        </div>
+        <TrackList
+          listId="home-packages"
+          products={available.map(({ product }) => product)}
+        >
+          <div className="grid gap-4 lg:grid-cols-2">
+            {available.map(({ label, product }) => (
+              <PackageCard key={product.id} product={product} label={label} />
+            ))}
+          </div>
+        </TrackList>
       </Container>
     </section>
   );

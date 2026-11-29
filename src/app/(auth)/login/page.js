@@ -11,6 +11,7 @@ import { z } from "zod";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Skeleton from "@/components/ui/Skeleton";
+import { track } from "@/lib/analytics";
 import { applyServerErrors, safeNextPath, serverMessage } from "@/lib/authForms";
 import { useLoginMutation } from "@/store/api/authApi";
 import { baseApi } from "@/store/api/baseApi";
@@ -50,6 +51,7 @@ function LoginForm() {
       // Drop anything cached by a previous account before this one's data loads.
       dispatch(baseApi.util.resetApiState());
       dispatch(setCredentials(response.data));
+      track("login", { method: "password" });
     } catch (err) {
       if (!applyServerErrors(err, setError)) {
         toast.error(serverMessage(err));

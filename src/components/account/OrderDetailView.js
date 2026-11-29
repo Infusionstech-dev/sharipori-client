@@ -84,6 +84,7 @@ function useOrderAgain(order) {
           variantId: item.variantId,
           quantity: item.quantity,
           snapshot: {
+            productId: item.productId,
             name: item.name,
             image: item.image,
             price: item.unitPrice,

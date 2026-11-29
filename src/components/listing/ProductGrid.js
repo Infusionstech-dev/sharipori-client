@@ -1,13 +1,20 @@
 import clsx from "clsx";
+import { trackSelectItem } from "@/components/analytics/TrackList";
 import PackageCard from "@/components/product/PackageCard";
 import ProductCard from "@/components/product/ProductCard";
 import Skeleton from "@/components/ui/Skeleton";
 
 const SKELETON_COUNT = 6;
 
-export function GridItems({ products, packages, highlight }) {
+// listId is given for rows kept by "Load more", which sit outside the current page's TrackList.
+export function GridItems({ products, packages, highlight, listId }) {
   return products.map((product) => (
-    <li key={product.id}>
+    <li
+      key={product.id}
+      onClickCapture={
+        listId ? (event) => trackSelectItem(event, listId, products) : undefined
+      }
+    >
       {packages ? <PackageCard product={product} /> : <ProductCard product={product} highlight={highlight} />}
     </li>
   ));

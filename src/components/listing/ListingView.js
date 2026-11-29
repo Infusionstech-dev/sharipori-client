@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import TrackList from "@/components/analytics/TrackList";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import {
@@ -31,12 +32,17 @@ function useListingPage(query, initial) {
   return { result: currentData, isLoading: !currentData && !isError, isError, refetch };
 }
 
-function EarlierPage({ query, initial, packages, highlight }) {
+function EarlierPage({ query, initial, listId, packages, highlight }) {
   const { result, isLoading } = useListingPage(query, initial);
   return isLoading ? (
     <GridSkeletons packages={packages} />
   ) : (
-    <GridItems products={result?.data ?? []} packages={packages} highlight={highlight} />
+    <GridItems
+      products={result?.data ?? []}
+      listId={listId}
+      packages={packages}
+      highlight={highlight}
+    />
   );
 }
 
@@ -54,6 +60,8 @@ export default function ListingView({
   const query = toApiQuery(filters, fixed);
   const baseKey = queryKey({ ...query, page: 1 });
   const hideFabric = Boolean(fixed.fabric);
+  // The GA4 list name: "search", or the page's path such as "category/borka".
+  const listId = fixed.q ? "search" : pathname.slice(1) || "home";
 
   // Where "Load more" started, for these filters only. Null means one page at a time.
   const [loadStart, setLoadStart] = useState(null);
@@ -128,22 +136,25 @@ export default function ListingView({
   } else {
     content = (
       <>
-        <ProductGrid
-          products={products}
-          packages={packages}
-          isLoading={isLoading}
-          highlight={highlight}
-        >
-          {earlierPages.map((page) => (
-            <EarlierPage
-              key={page}
-              query={{ ...query, page }}
-              initial={initial}
-              packages={packages}
-              highlight={highlight}
-            />
-          ))}
-        </ProductGrid>
+        <TrackList listId={listId} products={isLoading ? [] : products}>
+          <ProductGrid
+            products={products}
+            packages={packages}
+            isLoading={isLoading}
+            highlight={highlight}
+          >
+            {earlierPages.map((page) => (
+              <EarlierPage
+                key={page}
+                query={{ ...query, page }}
+                initial={initial}
+                listId={listId}
+                packages={packages}
+                highlight={highlight}
+              />
+            ))}
+          </ProductGrid>
+        </TrackList>
         <Pagination page={filters.page} totalPages={totalPages} onChange={goToPage} />
         {filters.page < totalPages && (
           <div className="mt-6 flex justify-center md:hidden">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useDispatch, useSelector } from "react-redux";
+import { ecommerce, itemFromLine, track } from "@/lib/analytics";
 import {
   useAddItemMutation,
   useGetCartQuery,
@@ -18,6 +19,7 @@ const fromServer = (line) => ({
   key: `i${line.id}`,
   id: line.id,
   variantId: line.variantId,
+  productId: line.productId,
   slug: line.slug,
   name: line.name,
   nameBn: line.nameBn,
@@ -35,13 +37,14 @@ const fromServer = (line) => ({
 const fromGuest = (item) => ({
   key: `v${item.variantId}`,
   variantId: item.variantId,
+  productId: item.snapshot.productId,
   slug: item.snapshot.slug,
   name: item.snapshot.name,
   image: item.snapshot.image,
   size: item.snapshot.size,
   color: item.snapshot.color,
   price: item.snapshot.price,
-  regularPrice: null,
+  regularPrice: item.snapshot.regularPrice ?? null,
   quantity: item.quantity,
   maxQty: Math.max(1, Math.min(item.snapshot.availableQty ?? MAX_LINE_QTY, MAX_LINE_QTY)),
   lineTotal: round(item.snapshot.price * item.quantity),
@@ -71,20 +74,43 @@ export default function useCart() {
 
   // Resolves when added. Throws the API error for logged-in customers, so callers can show it.
   const addToCart = async ({ variantId, quantity, snapshot }) => {
+    let added = quantity;
     if (loggedIn) {
       await addItem({ variantId, quantity }).unwrap();
     } else {
+      // The guest cart caps a line's quantity, so only what really went in is counted.
+      const current = guest.items.find((item) => item.variantId === variantId)?.quantity ?? 0;
+      const { maxQty } = fromGuest({ variantId, quantity, snapshot });
+      added = Math.max(0, Math.min(current + quantity, maxQty) - current);
       dispatch(add({ variantId, quantity, snapshot }));
+    }
+    if (added) {
+      track("add_to_cart", ecommerce([itemFromLine(snapshot, added)]));
     }
   };
 
-  const changeQuantity = (line, quantity) =>
-    loggedIn
-      ? updateItem({ id: line.id, quantity }).unwrap()
-      : dispatch(update({ variantId: line.variantId, quantity }));
+  const changeQuantity = async (line, quantity) => {
+    if (loggedIn) {
+      await updateItem({ id: line.id, quantity }).unwrap();
+    } else {
+      dispatch(update({ variantId: line.variantId, quantity }));
+    }
+    // GA4 has no "quantity changed" event: more is an add, fewer is a removal.
+    const change = quantity - line.quantity;
+    if (change) {
+      const event = change > 0 ? "add_to_cart" : "remove_from_cart";
+      track(event, ecommerce([itemFromLine(line, Math.abs(change))]));
+    }
+  };
 
-  const removeLine = (line) =>
-    loggedIn ? removeItem(line.id).unwrap() : dispatch(remove(line.variantId));
+  const removeLine = async (line) => {
+    if (loggedIn) {
+      await removeItem(line.id).unwrap();
+    } else {
+      dispatch(remove(line.variantId));
+    }
+    track("remove_from_cart", ecommerce([itemFromLine(line)]));
+  };
 
   return {
     items,

@@ -22,6 +22,7 @@ export default function ProductInfo({ product, variant }) {
         <h1 className="font-display text-3xl text-primary">{nameEn}</h1>
         <WishlistButton
           productId={product.id}
+          product={product}
           name={nameEn}
           className="relative shrink-0 border border-soft"
         />

@@ -34,6 +34,7 @@ export default function ProductCard({ product, highlight }) {
         </div>
         <WishlistButton
           productId={product.id}
+          product={product}
           name={nameEn}
           className="absolute right-2 top-2"
         />

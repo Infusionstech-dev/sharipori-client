@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,6 +13,7 @@ import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
 import { findDistrict } from "@/data/bd-locations";
 import useCart from "@/hooks/useCart";
+import { ecommerce, itemFromLine, track, withOrderDiscount } from "@/lib/analytics";
 import { serverMessage } from "@/lib/authForms";
 import { formatBDT } from "@/lib/format";
 import { saveLastOrder } from "@/lib/lastOrder";
@@ -148,6 +149,34 @@ export default function CheckoutView() {
   const quote = quoteQuery.data;
   const couponError = quote?.errors.find((error) => error.field === "couponCode")?.message;
 
+  // What is being bought, as GA4 sees it: buyable lines, with any coupon shared across them.
+  const trackedCheckout = (extra) =>
+    ecommerce(
+      withOrderDiscount(
+        cart.items.filter((line) => line.lineTotal > 0).map((line) => itemFromLine(line)),
+        quote?.discount
+      ),
+      { ...(coupon && !couponError && { coupon }), ...extra }
+    );
+
+  // Each is sent once: the start of checkout, then every delivery area that gets chosen.
+  const began = useRef(false);
+  const sentZone = useRef(null);
+  const zoneName = zones.find((zone) => zone.id === deliveryZoneId)?.nameEn;
+  useEffect(() => {
+    if (cart.isLoading || cart.mergePending || !cart.items.length || placed) {
+      return;
+    }
+    if (!began.current) {
+      began.current = true;
+      track("begin_checkout", trackedCheckout());
+    }
+    if (zoneName && sentZone.current !== zoneName) {
+      sentZone.current = zoneName;
+      track("add_shipping_info", trackedCheckout({ shipping_tier: zoneName }));
+    }
+  });
+
   useEffect(() => {
     if (!cart.isLoading && !cart.mergePending && !cart.items.length && !placed) {
       router.replace("/cart");
@@ -164,6 +193,7 @@ export default function CheckoutView() {
 
   const onSubmit = async (values) => {
     setChangedItems([]);
+    track("add_payment_info", trackedCheckout({ payment_type: values.paymentMethod }));
     try {
       const result = await placeOrder({
         ...values,
@@ -179,14 +209,18 @@ export default function CheckoutView() {
       saveLastOrder({
         ...result,
         phone: values.phone,
-        lines: cart.items.map(({ name, size, color, quantity, lineTotal, image }) => ({
-          name,
-          size,
-          color,
-          quantity,
-          lineTotal,
-          image,
+        lines: cart.items.map((line) => ({
+          productId: line.productId,
+          name: line.name,
+          size: line.size,
+          color: line.color,
+          price: line.price,
+          regularPrice: line.regularPrice,
+          quantity: line.quantity,
+          lineTotal: line.lineTotal,
+          image: line.image,
         })),
+        couponCode: coupon && !couponError ? coupon : undefined,
         subtotal: quote?.subtotal,
         deliveryCharge: quote?.deliveryCharge,
         discount: quote?.discount,

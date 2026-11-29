@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import useMounted from "@/hooks/useMounted";
+import TrackList from "@/components/analytics/TrackList";
 import ProductGrid from "@/components/listing/ProductGrid";
 import ProductCard from "@/components/product/ProductCard";
 import Button from "@/components/ui/Button";
@@ -78,13 +79,15 @@ function SavedProducts({ savedIds }) {
           </Button>
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
-        {products.map((product) => (
-          <li key={product.id}>
-            <ProductCard product={product} />
-          </li>
-        ))}
-      </ul>
+      <TrackList listId="wishlist" products={products}>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+          {products.map((product) => (
+            <li key={product.id}>
+              <ProductCard product={product} />
+            </li>
+          ))}
+        </ul>
+      </TrackList>
     </div>
   );
 }

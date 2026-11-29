@@ -1,5 +1,6 @@
 import { Hind_Siliguri, Inter, Playfair_Display } from "next/font/google";
 import AuthBootstrap from "@/components/auth/AuthBootstrap";
+import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import CartDrawer from "@/components/cart/CartDrawer";
 import CartSync from "@/components/cart/CartSync";
 import WishlistSync from "@/components/wishlist/WishlistSync";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }) {
           <CartDrawer />
           <AppToaster />
         </StoreProvider>
+        <GoogleAnalytics />
       </body>
     </html>
   );

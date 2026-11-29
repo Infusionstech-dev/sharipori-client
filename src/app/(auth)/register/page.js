@@ -11,6 +11,7 @@ import { z } from "zod";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
+import { track } from "@/lib/analytics";
 import { applyServerErrors, passwordRule, phoneRule, serverMessage } from "@/lib/authForms";
 import { useRegisterMutation } from "@/store/api/authApi";
 import { baseApi } from "@/store/api/baseApi";
@@ -63,6 +64,7 @@ export default function RegisterPage() {
       const response = await registerAccount(values).unwrap();
       dispatch(baseApi.util.resetApiState());
       dispatch(setCredentials(response.data));
+      track("sign_up", { method: "phone" });
       toast.success("Welcome to Shari Shop!");
     } catch (err) {
       if (!applyServerErrors(err, setError)) {

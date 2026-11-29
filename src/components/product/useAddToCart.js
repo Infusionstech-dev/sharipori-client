@@ -9,10 +9,12 @@ import { setCartDrawerOpen } from "@/store/slices/uiSlice";
 
 // What the guest cart keeps about a variant, so it can show the line without asking the server.
 export const snapshotOf = (product, variant) => ({
+  productId: product.id,
   name: product.nameEn,
   slug: product.slug,
   image: product.images?.[0]?.url ?? product.image ?? null,
   price: variant.salePrice ?? variant.price,
+  regularPrice: variant.salePrice != null ? variant.price : null,
   size: variant.size?.label ?? null,
   color: variant.color?.name ?? null,
   availableQty: variant.availableQty,

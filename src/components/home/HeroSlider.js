@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
 import clsx from "clsx";
 import { Pause, Play } from "lucide-react";
+import { promotionParams } from "@/components/analytics/TrackPromotion";
 import RemoteImage from "@/components/ui/RemoteImage";
+import { track } from "@/lib/analytics";
 import BannerImage from "./BannerImage";
 
 const AUTOPLAY_MS = 5000;
@@ -28,6 +30,16 @@ export default function HeroSlider({ slides }) {
     emblaApi.on("select", onSelect);
     return () => emblaApi.off("select", onSelect);
   }, [emblaApi]);
+
+  // Each slide counts as viewed once, when it is first the one on screen.
+  const viewed = useRef(new Set());
+  useEffect(() => {
+    const slide = slides[selected];
+    if (slide && !viewed.current.has(selected)) {
+      viewed.current.add(selected);
+      track("view_promotion", promotionParams(slide.key ?? slide.title, slide.title, "home_hero"));
+    }
+  }, [selected, slides]);
 
   // Slides stay still for people who ask their device to reduce motion.
   useEffect(() => {
@@ -59,6 +71,14 @@ export default function HeroSlider({ slides }) {
               key={slide.key ?? slide.title}
               role="group"
               aria-roledescription="slide"
+              onClickCapture={(event) => {
+                if (event.target.closest("a")) {
+                  track(
+                    "select_promotion",
+                    promotionParams(slide.key ?? slide.title, slide.title, "home_hero")
+                  );
+                }
+              }}
               aria-label={`${index + 1} of ${slides.length}`}
               className="flex min-w-0 flex-[0_0_100%] flex-col bg-primary text-white lg:grid lg:grid-cols-[2fr_3fr]"
             >

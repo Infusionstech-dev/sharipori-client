@@ -5,11 +5,12 @@ import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { HeartIcon } from "@/components/layout/icons";
 import useMounted from "@/hooks/useMounted";
+import { ecommerce, itemFromCard, track } from "@/lib/analytics";
 import { MAX_WISHLIST, toggle } from "@/store/slices/wishlistSlice";
 
 // A heart that saves or removes one product. The caller positions it (absolute or relative), and
 // z-10 keeps it above a card's stretched link.
-export default function WishlistButton({ productId, name, className }) {
+export default function WishlistButton({ productId, name, product, className }) {
   const dispatch = useDispatch();
   const { ids, hydrated } = useSelector((state) => state.wishlist);
   const mounted = useMounted();
@@ -22,6 +23,9 @@ export default function WishlistButton({ productId, name, className }) {
       return;
     }
     dispatch(toggle(productId));
+    if (!saved && product) {
+      track("add_to_wishlist", ecommerce([itemFromCard(product)]));
+    }
     toast.success(saved ? "Removed from your wishlist" : "Saved to your wishlist");
   };
 
