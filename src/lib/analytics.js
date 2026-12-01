@@ -1,8 +1,12 @@
-// Google Analytics 4 events, in the gtag format of Google's reference:
+// Google Analytics 4 events (names and fields of Google's reference):
 // https://developers.google.com/analytics/devguides/collection/ga4/reference/events?client_type=gtag
-// Every event goes into window.dataLayer. Nothing leaves the browser unless
-// NEXT_PUBLIC_GA_MEASUREMENT_ID is set, which loads gtag.js (see GoogleAnalytics).
+// Every event goes into window.dataLayer, in one of two formats:
+// - NEXT_PUBLIC_GTM_ID set: Tag Manager's { event, ecommerce }. GA4 is then set up inside the
+//   container, and the measurement ID below is ignored so nothing is counted twice.
+// - otherwise: gtag calls, sent by gtag.js when NEXT_PUBLIC_GA_MEASUREMENT_ID is set.
+// With neither set, nothing leaves the browser.
 // Never send names of people, phone numbers, emails or addresses.
+export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "";
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "";
 
 const CURRENCY = "BDT";
@@ -23,10 +27,24 @@ export function initAnalytics() {
   }
   configured = true;
   window.dataLayer = window.dataLayer || [];
+  if (GTM_ID) {
+    window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    return;
+  }
   gtag("js", new Date());
   if (GA_MEASUREMENT_ID) {
     gtag("config", GA_MEASUREMENT_ID);
   }
+}
+
+function pushToTagManager(event, params) {
+  if (!params.items) {
+    window.dataLayer.push({ event, ...params });
+    return;
+  }
+  // Cleared first, or Tag Manager would merge this event's items into the previous one's.
+  window.dataLayer.push({ ecommerce: null });
+  window.dataLayer.push({ event, ecommerce: params });
 }
 
 export function track(event, params = {}) {
@@ -35,7 +53,11 @@ export function track(event, params = {}) {
   }
   try {
     initAnalytics();
-    gtag("event", event, params);
+    if (GTM_ID) {
+      pushToTagManager(event, params);
+    } else {
+      gtag("event", event, params);
+    }
   } catch {
     // Measuring must never break shopping.
   }

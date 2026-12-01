@@ -6,6 +6,9 @@ import clsx from "clsx";
 import RemoteImage from "@/components/ui/RemoteImage";
 
 const ZOOM = 2;
+// The frame takes the first image's shape (width / height), kept between portrait and square.
+const PORTRAIT = 3 / 4;
+const SQUARE = 1;
 
 // Swiping is for touch. With a mouse, moving over the image zooms instead.
 const touchDragOnly = (_api, event) => event.type !== "mousedown";
@@ -14,6 +17,17 @@ function Slides({ images, name }) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ watchDrag: touchDragOnly });
   const [selected, setSelected] = useState(0);
   const [zoom, setZoom] = useState(null);
+  const [ratios, setRatios] = useState({});
+  const frame = Math.min(Math.max(ratios[images[0].id] ?? PORTRAIT, PORTRAIT), SQUARE);
+  // Taller photos fill the frame. Wider ones, such as combo sets, are shown whole.
+  const fit = (image) => (ratios[image.id] >= PORTRAIT ? "object-contain" : "object-cover");
+
+  const onLoad = (id) => (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (naturalHeight) {
+      setRatios((known) => ({ ...known, [id]: naturalWidth / naturalHeight }));
+    }
+  };
 
   useEffect(() => {
     if (!emblaApi) {
@@ -45,14 +59,19 @@ function Slides({ images, name }) {
       >
         <div className="flex">
           {images.map((image, index) => (
-            <div key={image.id} className="relative aspect-[3/4] min-w-0 flex-[0_0_100%]">
+            <div
+              key={image.id}
+              className="relative min-w-0 flex-[0_0_100%] self-start"
+              style={{ aspectRatio: frame }}
+            >
               <RemoteImage
                 src={image.url}
                 alt={`${name}, image ${index + 1} of ${images.length}`}
                 fill
                 priority={index === 0}
                 sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover"
+                className={fit(image)}
+                onLoad={onLoad(image.id)}
                 style={
                   zoom && index === selected
                     ? { transform: `scale(${ZOOM})`, transformOrigin: zoom }
@@ -78,7 +97,7 @@ function Slides({ images, name }) {
                   index === selected ? "ring-primary" : "ring-transparent"
                 )}
               >
-                <RemoteImage src={image.url} fill sizes="64px" className="object-cover" />
+                <RemoteImage src={image.url} fill sizes="64px" className={fit(image)} />
               </button>
             </li>
           ))}
