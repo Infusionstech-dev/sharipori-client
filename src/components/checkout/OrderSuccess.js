@@ -5,7 +5,14 @@ import Link from "next/link";
 import { CheckCircle2, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import RemoteImage from "@/components/ui/RemoteImage";
-import { ecommerce, itemFromLine, track, withOrderDiscount } from "@/lib/analytics";
+import {
+  customerFields,
+  ecommerce,
+  itemFromLine,
+  purchaseEventId,
+  track,
+  withOrderDiscount,
+} from "@/lib/analytics";
 import { formatBDT } from "@/lib/format";
 import { firstTimeFor, loadLastOrder } from "@/lib/lastOrder";
 import { useTrackOrderQuery } from "@/store/api/checkoutApi";
@@ -38,7 +45,8 @@ export default function OrderSuccess({ orderNo }) {
 
   const tracking = useTrackOrderQuery({ orderNo, phone: order?.phone }, { skip: !order?.phone });
 
-  // GA4 gets one purchase per order, even after a reload.
+  // One purchase per order, even after a reload. The order API sends the same event to Meta's
+  // Conversions API with the same event_id, so Meta counts it once.
   useEffect(() => {
     if (order && firstTimeFor(orderNo, "ga4")) {
       const items = order.lines.map((line) => itemFromLine(line));
@@ -49,15 +57,17 @@ export default function OrderSuccess({ orderNo }) {
           shipping: order.deliveryCharge ?? 0,
           tax: 0,
           ...(order.couponCode && { coupon: order.couponCode }),
-        })
+        }),
+        {
+          eventId: purchaseEventId(orderNo),
+          user: customerFields({
+            name: order.customerName,
+            phone: order.phone,
+            email: order.email,
+            city: order.district,
+          }),
+        }
       );
-    }
-  }, [order, orderNo]);
-
-  // A Facebook pixel loaded on the site gets one Purchase per order, even after a reload.
-  useEffect(() => {
-    if (order && typeof window.fbq === "function" && firstTimeFor(orderNo, "pixel")) {
-      window.fbq("track", "Purchase", { value: order.total, currency: "BDT" });
     }
   }, [order, orderNo]);
 

@@ -38,6 +38,7 @@ const fromGuest = (item) => ({
   key: `v${item.variantId}`,
   variantId: item.variantId,
   productId: item.snapshot.productId,
+  sku: item.snapshot.sku ?? null,
   slug: item.snapshot.slug,
   name: item.snapshot.name,
   image: item.snapshot.image,

@@ -13,7 +13,13 @@ import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
 import { findDistrict } from "@/data/bd-locations";
 import useCart from "@/hooks/useCart";
-import { ecommerce, itemFromLine, track, withOrderDiscount } from "@/lib/analytics";
+import {
+  customerFields,
+  ecommerce,
+  itemFromLine,
+  track,
+  withOrderDiscount,
+} from "@/lib/analytics";
 import { serverMessage } from "@/lib/authForms";
 import { formatBDT } from "@/lib/format";
 import { saveLastOrder } from "@/lib/lastOrder";
@@ -159,6 +165,15 @@ export default function CheckoutView() {
       { ...(coupon && !couponError && { coupon }), ...extra }
     );
 
+  // For the Meta tags: whoever is checking out, as far as the form knows yet.
+  const customer = (values = getValues()) =>
+    customerFields({
+      name: values.customerName,
+      phone: values.phone,
+      email: values.email,
+      city: values.district,
+    });
+
   // Each is sent once: the start of checkout, then every delivery area that gets chosen.
   const began = useRef(false);
   const sentZone = useRef(null);
@@ -169,7 +184,7 @@ export default function CheckoutView() {
     }
     if (!began.current) {
       began.current = true;
-      track("begin_checkout", trackedCheckout());
+      track("begin_checkout", trackedCheckout(), { user: customer() });
     }
     if (zoneName && sentZone.current !== zoneName) {
       sentZone.current = zoneName;
@@ -193,7 +208,10 @@ export default function CheckoutView() {
 
   const onSubmit = async (values) => {
     setChangedItems([]);
-    track("add_payment_info", trackedCheckout({ payment_type: values.paymentMethod }));
+    // Cash on delivery is the only method and is chosen already, so this goes with the submit.
+    track("add_payment_info", trackedCheckout({ payment_type: values.paymentMethod }), {
+      user: customer(values),
+    });
     try {
       const result = await placeOrder({
         ...values,
@@ -209,8 +227,12 @@ export default function CheckoutView() {
       saveLastOrder({
         ...result,
         phone: values.phone,
+        customerName: values.customerName,
+        email: values.email || undefined,
+        district: values.district,
         lines: cart.items.map((line) => ({
           productId: line.productId,
+          sku: line.sku,
           name: line.name,
           size: line.size,
           color: line.color,
