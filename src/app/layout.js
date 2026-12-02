@@ -35,6 +35,8 @@ export const metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: "Shari Shop",
   description: "Traditional clothing for babies and mothers",
+  // Proves to Meta (Facebook) Business that this domain belongs to the shop.
+  other: { "facebook-domain-verification": "083dsde4ffgukxpp3qhaocf7dsenge" },
 };
 
 export default function RootLayout({ children }) {
