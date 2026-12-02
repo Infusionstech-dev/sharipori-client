@@ -2,7 +2,7 @@ import Link from "next/link";
 import Highlight from "@/components/listing/Highlight";
 import Badge from "@/components/ui/Badge";
 import PriceTag from "@/components/ui/PriceTag";
-import RemoteImage from "@/components/ui/RemoteImage";
+import FitImage from "@/components/ui/FitImage";
 import WishlistButton from "@/components/wishlist/WishlistButton";
 import AddToCartButton from "./AddToCartButton";
 
@@ -17,15 +17,14 @@ export default function ProductCard({ product, highlight }) {
     <article className="group relative flex h-full flex-col rounded-lg bg-white p-2 ring-1 ring-soft transition-shadow hover:shadow-md">
       <div className="relative aspect-[3/4] overflow-hidden rounded bg-soft">
         {image && (
-          <RemoteImage src={image} fill sizes={IMAGE_SIZES} className="object-cover" />
+          <FitImage src={image} sizes={IMAGE_SIZES} />
         )}
         {/* display:none keeps phones from downloading an image they can never hover to see. */}
         {hoverImage && (
-          <RemoteImage
+          <FitImage
             src={hoverImage}
-            fill
             sizes={IMAGE_SIZES}
-            className="hidden object-cover opacity-0 transition-opacity group-hover:opacity-100 md:block"
+            className="hidden bg-soft opacity-0 transition-opacity group-hover:opacity-100 md:block"
           />
         )}
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
